@@ -33,6 +33,7 @@ var (
 	procGetSystemMetrics    = user32.NewProc("GetSystemMetrics")
 	procSetProcessDPIAware  = user32.NewProc("SetProcessDPIAware")
 	procIsDialogMessageW    = user32.NewProc("IsDialogMessageW")
+	procAdjustWindowRectEx  = user32.NewProc("AdjustWindowRectEx")
 
 	// kernel32 procs
 	procGetModuleHandleW = kernel32.NewProc("GetModuleHandleW")
@@ -166,6 +167,10 @@ type POINT struct {
 	X, Y int32
 }
 
+type RECT struct {
+	Left, Top, Right, Bottom int32
+}
+
 type TRUSTEE_W struct {
 	MultipleTrusteeOperation uint32
 	MultipleTrustee          *TRUSTEE_W
@@ -229,6 +234,19 @@ func createFont(size int) uintptr {
 		uintptr(unsafe.Pointer(fontName)),
 	)
 	return hFont
+}
+
+// adjustWindowSize calculates the total window size (including title bar,
+// borders, etc.) needed to get the desired client-area dimensions.
+func adjustWindowSize(clientW, clientH int, style, exStyle uintptr) (int, int) {
+	r := RECT{0, 0, int32(clientW), int32(clientH)}
+	procAdjustWindowRectEx.Call(
+		uintptr(unsafe.Pointer(&r)),
+		style,
+		0, // no menu
+		exStyle,
+	)
+	return int(r.Right - r.Left), int(r.Bottom - r.Top)
 }
 
 // SetDPIAware marks the process as DPI-aware so the UI isn't blurry.

@@ -87,23 +87,26 @@ func dialogWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 
 // ─── Window / control creation helpers ───────────────────────────────────────
 
-func createDialogWindow(title string, width, height int) uintptr {
+func createDialogWindow(title string, clientW, clientH int) uintptr {
 	registerDialogClass()
 	hInstance, _, _ := procGetModuleHandleW.Call(0)
 
+	style := uintptr(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
+
+	// Convert desired client-area size → total window size
+	winW, winH := adjustWindowSize(clientW, clientH, style, 0)
+
 	screenW, _, _ := procGetSystemMetrics.Call(SM_CXSCREEN)
 	screenH, _, _ := procGetSystemMetrics.Call(SM_CYSCREEN)
-	x := (int(screenW) - width) / 2
-	y := (int(screenH) - height) / 2
-
-	style := uintptr(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
+	x := (int(screenW) - winW) / 2
+	y := (int(screenH) - winH) / 2
 
 	hwnd, _, _ := procCreateWindowExW.Call(
 		0,
 		uintptr(unsafe.Pointer(dialogClassName)),
 		uintptr(unsafe.Pointer(utf16Ptr(title))),
 		style,
-		uintptr(x), uintptr(y), uintptr(width), uintptr(height),
+		uintptr(x), uintptr(y), uintptr(winW), uintptr(winH),
 		0, 0, hInstance, 0,
 	)
 	return hwnd
